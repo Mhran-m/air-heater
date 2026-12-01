@@ -37,6 +37,7 @@
     <nav class="toc" aria-label="On this page">
       <h2>On this page</h2>
       <ol>
+        <li><a href="#sketch">Detailed system sketch</a></li>
         <li><a href="#hardware">Hardware and wiring</a></li>
         <li><a href="#model">Model and simulator</a></li>
         <li><a href="#controller">PI controller and lowpass filter</a></li>
@@ -45,6 +46,17 @@
         <li><a href="#iot">IoT and HMI</a></li>
       </ol>
     </nav>
+
+    <section>
+      <h2 id="sketch">Detailed system sketch</h2>
+      <p>Figure 2 expands the <a href="index.html#overview">simple sketch</a> with every input, the functions inside the
+        controller, the outputs and the cloud connection.</p>
+      <figure>
+        <img src="images/system-detailed.svg" width="1340" height="800" loading="lazy"
+             alt="Detailed system sketch: five inputs on the left feed the Arduino, which runs a lowpass filter, the PI controller, a safety cutoff and a simulator; outputs go through an RC filter to the air heater and to LEDs; data goes over WiFi and HTTPS to ThingSpeak.">
+        <figcaption><strong>Figure 2.</strong> Detailed system sketch. Control and safety run on the Arduino, not in the cloud.</figcaption>
+      </figure>
+    </section>
 
     <section>
       <h2 id="hardware">Hardware and wiring</h2>
@@ -70,7 +82,7 @@
       <figure>
         <img src="images/wiring-diagram.png" width="1344" height="1032" loading="lazy"
              alt="Wiring diagram of the Arduino UNO R4 WiFi with potentiometer, DHT11, KY-013, two LEDs, RC filter on D9 and the air heater connections.">
-        <figcaption><strong>Figure 2.</strong> Wiring diagram. All modules share 5 V and ground. For stand-alone operation
+        <figcaption><strong>Figure 3.</strong> Wiring diagram. All modules share 5 V and ground. For stand-alone operation
           the board is powered from a USB power bank.</figcaption>
       </figure>
     </section>
@@ -79,6 +91,7 @@
       <h2 id="model">Model and simulator</h2>
       <p>The air heater is modelled as a first-order system with time delay <a class="cite" href="references.html#ref1">[1]</a>:</p>
       <p class="formula">dT<sub>out</sub>/dt = (1/&theta;<sub>t</sub>) &middot; ( &minus;T<sub>out</sub> + K<sub>h</sub> &middot; u(t &minus; &theta;<sub>d</sub>) + T<sub>env</sub> )</p>
+      <p>T<sub>out</sub> is the outlet temperature [&deg;C] and u the control signal [V].</p>
       <div class="table-wrap">
         <table>
           <caption>Table 3. Model parameters.</caption>
@@ -104,10 +117,11 @@
     <section>
       <h2 id="controller">PI controller and lowpass filter</h2>
       <h3 id="pi">PI controller (velocity form)</h3>
+      <p>u is the control signal [V], e = r &minus; T is the control error [&deg;C], and T<sub>s</sub> = 0.1 s is the sampling time.</p>
       <p class="formula">u(k) = u(k&minus;1) + K<sub>p</sub>&middot;(e(k) &minus; e(k&minus;1)) + (K<sub>p</sub>/T<sub>i</sub>)&middot;T<sub>s</sub>&middot;e(k)</p>
       <ul>
         <li>The output is limited to 0&ndash;5 V before it is stored. This also prevents integral windup.</li>
-        <li>Tuning with the Skogestad method <a class="cite" href="references.html#ref5">[5]</a>: <strong>K<sub>p</sub> = 0.52</strong>, <strong>T<sub>i</sub> = 18 s</strong>.</li>
+        <li>Tuning with the Skogestad method <a class="cite" href="references.html#ref5">[5]</a>: <strong>K<sub>p</sub> = 0.52 V/&deg;C</strong>, <strong>T<sub>i</sub> = 18 s</strong>.</li>
         <li>K<sub>p</sub> and T<sub>i</sub> can be changed while the system runs, from the Serial Monitor or the HMI.</li>
       </ul>
       <pre><code>float PIController::compute(float r, float y) {
@@ -122,6 +136,7 @@
   return _u;
 }</code></pre>
       <h3 id="filter">Lowpass filter (first order)</h3>
+      <p>y is the measured temperature [&deg;C], y<sub>f</sub> the filtered temperature [&deg;C], and T<sub>f</sub> the filter time constant [s].</p>
       <p class="formula">y<sub>f</sub>(k) = (1 &minus; a)&middot;y<sub>f</sub>(k&minus;1) + a&middot;y(k), &nbsp; a = T<sub>s</sub> / (T<sub>f</sub> + T<sub>s</sub>)</p>
       <ul>
         <li>T<sub>f</sub> = 1 s on the controlled temperature, T<sub>f</sub> = 2 s on the DHT11 and KY-013 readings.</li>
@@ -172,15 +187,15 @@
       <figure>
         <img src="images/iot-hmi-flow.png" width="1344" height="558" loading="lazy"
              alt="Data flow: the Arduino writes data to the ThingSpeak data channel and reads the command channel; the HMI webpage reads the data channel and writes to the command channel.">
-        <figcaption><strong>Figure 3.</strong> Data and command flow between the Arduino, ThingSpeak and the HMI webpage.</figcaption>
+        <figcaption><strong>Figure 4.</strong> Data and command flow between the Arduino, ThingSpeak and the HMI webpage.</figcaption>
       </figure>
       <div class="table-wrap">
         <table>
           <caption>Table 6. ThingSpeak fields.</caption>
           <thead><tr><th scope="col">Channel</th><th scope="col">Fields</th></tr></thead>
           <tbody>
-            <tr><td>Data</td><td>1 temperature, 2 control signal u, 3 setpoint r, 4 DHT11, 5 KY-013, 6 K<sub>p</sub>, 7 T<sub>i</sub>, 8 confirmation of the last command</td></tr>
-            <tr><td>Command</td><td>1 setpoint r, 2 K<sub>p</sub>, 3 T<sub>i</sub></td></tr>
+            <tr><td>Data</td><td>1 temperature T [&deg;C], 2 control signal u [V], 3 setpoint r [&deg;C], 4 DHT11 [&deg;C], 5 KY-013 [&deg;C], 6 K<sub>p</sub> [V/&deg;C], 7 T<sub>i</sub> [s], 8 number of the last command (positive: applied, negative: rejected)</td></tr>
+            <tr><td>Command</td><td>1 setpoint r [&deg;C], 2 K<sub>p</sub> [V/&deg;C], 3 T<sub>i</sub> [s]</td></tr>
           </tbody>
         </table>
       </div>
@@ -189,7 +204,7 @@
         its limits:</p>
       <ul>
         <li>Setpoint r: 20&ndash;45 &deg;C</li>
-        <li>0 &lt; K<sub>p</sub> &lt; 5</li>
+        <li>K<sub>p</sub>: above 0 and below 5 V/&deg;C</li>
         <li>T<sub>i</sub>: 1&ndash;300 s</li>
       </ul>
       <p>Each command is handled once, and commands written before start-up are ignored. The result (applied or rejected)
@@ -204,7 +219,7 @@
 
   <footer class="site-footer">
     <div class="inner">
-      <span>Air Heater Control System &middot; [Your name] &middot; 2026</span>
+      <span>Air Heater Control System &middot; Mhran Mrad &middot; 2026</span>
       <span><a href="hmi/index.html">Operator HMI</a> &middot; <a href="references.html">References</a></span>
     </div>
   </footer>

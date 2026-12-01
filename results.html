@@ -59,7 +59,7 @@
           <text x="260" y="344" text-anchor="middle">Commanded voltage [V]</text>
           <text x="16" y="170" text-anchor="middle" transform="rotate(-90 16 170)">Measured voltage [V]</text>
         </svg>
-        <figcaption><strong>Figure 4.</strong> Measured output (solid line, points) against the ideal output (dashed line).</figcaption>
+        <figcaption><strong>Figure 5.</strong> Measured output (solid line, points) against the ideal output (dashed line).</figcaption>
       </figure>
       <div class="table-wrap">
         <table>
@@ -75,8 +75,10 @@
       <figure>
         <img src="images/thingspeak-charts.png" width="1798" height="796" loading="lazy"
              alt="ThingSpeak charts of temperature, control signal, setpoint and the two room temperature sensors during setpoint steps.">
-        <figcaption><strong>Figure 5.</strong> ThingSpeak charts from a run in simulation mode, with the setpoint changed
-          with the potentiometer: 28 &rarr; 32 &rarr; 20 &rarr; 28 &deg;C.</figcaption>
+        <figcaption><strong>Figure 6.</strong> ThingSpeak charts from a run in simulation mode, with the setpoint changed
+          with the potentiometer: 28 &rarr; 32 &rarr; 20 &rarr; 28 &deg;C. Field 1: temperature T [&deg;C];
+          field 2: control signal u [V]; field 3: setpoint r [&deg;C]; field 4: DHT11 room temperature [&deg;C];
+          time axis: local time [hh:mm].</figcaption>
       </figure>
       <ul>
         <li>The temperature follows the setpoint after each step.</li>
@@ -110,7 +112,7 @@
       <div class="stats">
         <div class="stat"><div class="value">30.02 &deg;C</div><div class="label">temperature after r = 30 &deg;C</div></div>
         <div class="stat"><div class="value">2.42 V</div><div class="label">control signal; the model predicts 2.43 V</div></div>
-        <div class="stat"><div class="value">18 / 0</div><div class="label">uploads accepted / failed during the test</div></div>
+        <div class="stat"><div class="value">18 of 18</div><div class="label">uploads accepted during the test</div></div>
       </div>
     </section>
 
@@ -122,7 +124,7 @@
 
   <footer class="site-footer">
     <div class="inner">
-      <span>Air Heater Control System &middot; [Your name] &middot; 2026</span>
+      <span>Air Heater Control System &middot; Mhran Mrad &middot; 2026</span>
       <span><a href="hmi/index.html">Operator HMI</a> &middot; <a href="references.html">References</a></span>
     </div>
   </footer>

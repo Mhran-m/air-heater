@@ -36,14 +36,10 @@
       </div>
       <figure>
         <div class="video">
-          <!-- To show the overview video: upload it (for example as an unlisted YouTube video),
-               replace VIDEO_ID below with the ID from the link, then remove the placeholder div and the comment marks.
-          <iframe src="https://www.youtube-nocookie.com/embed/VIDEO_ID" title="Overview video of the Air Heater control system"
-                  allow="accelerometer; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
-          -->
-          <div class="video-placeholder"><p>Overview video<br><small>The video will be embedded here.</small></p></div>
+          <iframe src="https://www.youtube-nocookie.com/embed/1j6QrfZ_5B8" title="Overview video of the Air Heater control system"
+                  allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe>
         </div>
-        <figcaption><strong>Video 1.</strong> Overview of the system with a live demonstration (about 15 minutes).</figcaption>
+        <figcaption><strong>Video 1.</strong> Overview of the system with a live demonstration. <a href="https://youtu.be/1j6QrfZ_5B8">Open the video on YouTube</a>.</figcaption>
       </figure>
     </section>
 
@@ -60,10 +56,11 @@
     <section aria-labelledby="overview">
       <h2 id="overview">System overview</h2>
       <figure>
-        <img src="images/system-sketch.png" width="1344" height="814"
-             alt="System sketch: potentiometer, sensors and Serial Monitor feed the Arduino, which runs the filter, PI controller and safety cutoff, drives the heater through PWM and an RC filter, and sends data over WiFi to ThingSpeak.">
-        <figcaption><strong>Figure 1.</strong> System sketch. Control and safety run on the Arduino; the cloud is used only
-          for logging and for relaying checked operator commands.</figcaption>
+        <img src="images/system-simple.svg" width="1000" height="470"
+             alt="Simple system sketch: the operator gives a setpoint in degrees Celsius to the embedded PI controller, which sends a 0 to 5 V control signal to the air heater; the measured temperature is fed back. The controller sends data to the cloud, which the HMI webpage reads and writes.">
+        <figcaption><strong>Figure 1.</strong> Simple system sketch. The controller keeps the air heater temperature at the
+          setpoint; the cloud is used only for logging and for relaying checked operator commands. A
+          <a href="methods.html#sketch">detailed sketch</a> is shown in Methods.</figcaption>
       </figure>
     </section>
 
@@ -87,7 +84,7 @@
 
   <footer class="site-footer">
     <div class="inner">
-      <span>Air Heater Control System &middot; [Your name] &middot; 2026</span>
+      <span>Air Heater Control System &middot; Mhran Mrad &middot; 2026</span>
       <span><a href="hmi/index.html">Operator HMI</a> &middot; <a href="references.html">References</a></span>
     </div>
   </footer>
