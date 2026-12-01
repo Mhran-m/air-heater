@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Hardware, model and simulator, PI controller and lowpass filter, software structure and IoT design.">
+  <title>Methods | Air Heater Control System</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="site-header">
+    <div class="inner">
+      <a class="brand" href="index.html">Air Heater <span>Control System</span></a>
+      <nav class="site-nav" aria-label="Main">
+        <ul>
+        <li><a href="index.html">Home</a></li>
+        <li><a href="introduction.html">Introduction</a></li>
+        <li><a href="methods.html" aria-current="page">Methods</a></li>
+        <li><a href="results.html">Results</a></li>
+        <li><a href="discussion.html">Discussion</a></li>
+        <li><a href="conclusion.html">Conclusion</a></li>
+        <li><a href="references.html">References</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="content">
+<header class="page-title">
+      <p class="eyebrow">Material and methods</p>
+      <h1>Design and implementation</h1>
+      <p class="lead">How the hardware is connected, how the process is modelled, and how the controller, software and
+        IoT functions are built.</p>
+    </header>
+
+    <nav class="toc" aria-label="On this page">
+      <h2>On this page</h2>
+      <ol>
+        <li><a href="#hardware">Hardware and wiring</a></li>
+        <li><a href="#model">Model and simulator</a></li>
+        <li><a href="#controller">PI controller and lowpass filter</a></li>
+        <li><a href="#library">Own Arduino library</a></li>
+        <li><a href="#software">Software structure</a></li>
+        <li><a href="#iot">IoT and HMI</a></li>
+      </ol>
+    </nav>
+
+    <section>
+      <h2 id="hardware">Hardware and wiring</h2>
+      <p>The controller is an <strong>Arduino UNO R4 WiFi</strong> <a class="cite" href="references.html#ref3">[3]</a>. Its ESP32-S3 module handles both WiFi and
+        the USB serial link. The board has no true 0&ndash;5 V analog output, so a 12-bit PWM signal on pin D9 is
+        smoothed by an RC lowpass filter.</p>
+      <div class="table-wrap">
+        <table>
+          <caption>Table 2. Components and pin assignment.</caption>
+          <thead><tr><th scope="col">Component</th><th scope="col">Pin</th><th scope="col">Purpose</th></tr></thead>
+          <tbody>
+            <tr><td>Potentiometer</td><td><code>A3</code></td><td>Setpoint</td></tr>
+            <tr><td>Air heater temperature signal (1&ndash;5 V)</td><td><code>A2</code></td><td>Process measurement</td></tr>
+            <tr><td>KY-013 NTC thermistor module</td><td><code>A1</code></td><td>Room temperature, filter test</td></tr>
+            <tr><td>DHT11 with 10 k&Omega; pull-up</td><td><code>D2</code></td><td>Room temperature, filter test</td></tr>
+            <tr><td>LED with 220 &Omega;</td><td><code>D6</code></td><td>Brightness follows the control signal</td></tr>
+            <tr><td>Green LED with 220 &Omega;</td><td><code>D7</code></td><td>Lit when the temperature is at the setpoint</td></tr>
+            <tr><td>PWM output + RC filter (10 k&Omega;, 10 &micro;F)</td><td><code>D9</code></td><td>0&ndash;5 V control signal to the heater</td></tr>
+            <tr><td>Built-in LED</td><td><code>D13</code></td><td>Flashes on each accepted cloud upload</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <figure>
+        <img src="images/wiring-diagram.png" width="1344" height="1032" loading="lazy"
+             alt="Wiring diagram of the Arduino UNO R4 WiFi with potentiometer, DHT11, KY-013, two LEDs, RC filter on D9 and the air heater connections.">
+        <figcaption><strong>Figure 2.</strong> Wiring diagram. All modules share 5 V and ground. For stand-alone operation
+          the board is powered from a USB power bank.</figcaption>
+      </figure>
+    </section>
+
+    <section>
+      <h2 id="model">Model and simulator</h2>
+      <p>The air heater is modelled as a first-order system with time delay <a class="cite" href="references.html#ref1">[1]</a>:</p>
+      <p class="formula">dT<sub>out</sub>/dt = (1/&theta;<sub>t</sub>) &middot; ( &minus;T<sub>out</sub> + K<sub>h</sub> &middot; u(t &minus; &theta;<sub>d</sub>) + T<sub>env</sub> )</p>
+      <div class="table-wrap">
+        <table>
+          <caption>Table 3. Model parameters.</caption>
+          <thead><tr><th scope="col">Parameter</th><th scope="col">Symbol</th><th scope="col" class="num">Value</th></tr></thead>
+          <tbody>
+            <tr><td>Gain</td><td>K<sub>h</sub></td><td class="num">3.5 &deg;C/V</td></tr>
+            <tr><td>Time constant</td><td>&theta;<sub>t</sub></td><td class="num">22 s</td></tr>
+            <tr><td>Time delay</td><td>&theta;<sub>d</sub></td><td class="num">2 s</td></tr>
+            <tr><td>Room temperature</td><td>T<sub>env</sub></td><td class="num">21.5 &deg;C</td></tr>
+            <tr><td>Sampling time</td><td>T<sub>s</sub></td><td class="num">0.1 s</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul>
+        <li>The model is discretized with the Euler forward method.</li>
+        <li>The 2 s time delay is a ring buffer that holds the last 20 control signals.</li>
+        <li>&plusmn;0.2 &deg;C random noise is added in simulation to test the lowpass filter.</li>
+        <li>Check: at a setpoint of 28 &deg;C the loop settles at u = 1.86 V, equal to the steady state
+          (28 &minus; 21.5) / 3.5 of the model.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 id="controller">PI controller and lowpass filter</h2>
+      <h3 id="pi">PI controller (velocity form)</h3>
+      <p class="formula">u(k) = u(k&minus;1) + K<sub>p</sub>&middot;(e(k) &minus; e(k&minus;1)) + (K<sub>p</sub>/T<sub>i</sub>)&middot;T<sub>s</sub>&middot;e(k)</p>
+      <ul>
+        <li>The output is limited to 0&ndash;5 V before it is stored. This also prevents integral windup.</li>
+        <li>Tuning with the Skogestad method <a class="cite" href="references.html#ref5">[5]</a>: <strong>K<sub>p</sub> = 0.52</strong>, <strong>T<sub>i</sub> = 18 s</strong>.</li>
+        <li>K<sub>p</sub> and T<sub>i</sub> can be changed while the system runs, from the Serial Monitor or the HMI.</li>
+      </ul>
+      <pre><code>float PIController::compute(float r, float y) {
+  float e = r - y;
+  _u = _u + _Kp * (e - _ePrev) + (_Kp / _Ti) * _Ts * e;
+
+  // Clamp to the actuator range (also prevents integral windup)
+  if (_u &gt; _uMax) _u = _uMax;
+  if (_u &lt; _uMin) _u = _uMin;
+
+  _ePrev = e;
+  return _u;
+}</code></pre>
+      <h3 id="filter">Lowpass filter (first order)</h3>
+      <p class="formula">y<sub>f</sub>(k) = (1 &minus; a)&middot;y<sub>f</sub>(k&minus;1) + a&middot;y(k), &nbsp; a = T<sub>s</sub> / (T<sub>f</sub> + T<sub>s</sub>)</p>
+      <ul>
+        <li>T<sub>f</sub> = 1 s on the controlled temperature, T<sub>f</sub> = 2 s on the DHT11 and KY-013 readings.</li>
+        <li>The filter starts from the first sample, so there is no slow ramp from 0.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 id="library">Own Arduino library</h2>
+      <p>The controller, the filter and the simulator are collected in the library <code>AirHeaterLib</code>, so the
+        main sketch only creates the objects and calls them.</p>
+      <div class="table-wrap">
+        <table>
+          <caption>Table 4. Classes in AirHeaterLib.</caption>
+          <thead><tr><th scope="col">Class</th><th scope="col">Main methods</th><th scope="col">Purpose</th></tr></thead>
+          <tbody>
+            <tr><td><code>PIController</code></td><td><code>compute</code>, <code>setTunings</code>, <code>reset</code></td><td>Discrete PI controller with output limits</td></tr>
+            <tr><td><code>LowpassFilter</code></td><td><code>update</code>, <code>setTimeConstant</code>, <code>reset</code></td><td>First-order measurement filter</td></tr>
+            <tr><td><code>AirHeaterModel</code></td><td><code>update</code>, <code>temperature</code></td><td>Simulator of the air heater</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2 id="software">Software structure</h2>
+      <p>The sketch uses one non-blocking loop. <code>loop()</code> checks timers with <code>millis()</code>, so no
+        task blocks the control loop for long.</p>
+      <div class="table-wrap">
+        <table>
+          <caption>Table 5. Tasks in the main loop.</caption>
+          <thead><tr><th scope="col">Interval</th><th scope="col">Function</th><th scope="col">What it does</th></tr></thead>
+          <tbody>
+            <tr><td>Every 0.1 s</td><td><code>controlStep()</code></td><td>Setpoint &rarr; sensors &rarr; filter &rarr; PI or safety cutoff &rarr; PWM and LEDs &rarr; simulator</td></tr>
+            <tr><td>Every 20 s</td><td><code>sendToThingSpeak()</code></td><td>HTTPS upload of fields 1&ndash;8; WiFi reconnect at most once a minute</td></tr>
+            <tr><td>Every 20 s, offset 10 s</td><td><code>pollCommands()</code></td><td>Reads the HMI command channel, checks the limits, applies or rejects</td></tr>
+            <tr><td>When a line arrives</td><td><code>readSerialCommands()</code></td><td>Commands <code>r=</code>, <code>Kp=</code>, <code>Ti=</code>, <code>Tf=</code>, <code>u=</code>, <code>auto</code>, <code>plot=0/1</code>, <code>status</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p><strong>Safety cutoff:</strong> the output is set to 0 V if the temperature signal is below 0.8 V (broken wire),
+        if the filtered temperature is above 49 &deg;C, and at start-up.</p>
+    </section>
+
+    <section>
+      <h2 id="iot">IoT and HMI</h2>
+      <p>Two ThingSpeak channels <a class="cite" href="references.html#ref4">[4]</a> are used: a data channel for the measurements and a command channel for the HMI.</p>
+      <figure>
+        <img src="images/iot-hmi-flow.png" width="1344" height="558" loading="lazy"
+             alt="Data flow: the Arduino writes data to the ThingSpeak data channel and reads the command channel; the HMI webpage reads the data channel and writes to the command channel.">
+        <figcaption><strong>Figure 3.</strong> Data and command flow between the Arduino, ThingSpeak and the HMI webpage.</figcaption>
+      </figure>
+      <div class="table-wrap">
+        <table>
+          <caption>Table 6. ThingSpeak fields.</caption>
+          <thead><tr><th scope="col">Channel</th><th scope="col">Fields</th></tr></thead>
+          <tbody>
+            <tr><td>Data</td><td>1 temperature, 2 control signal u, 3 setpoint r, 4 DHT11, 5 KY-013, 6 K<sub>p</sub>, 7 T<sub>i</sub>, 8 confirmation of the last command</td></tr>
+            <tr><td>Command</td><td>1 setpoint r, 2 K<sub>p</sub>, 3 T<sub>i</sub></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>The <a href="hmi/index.html">HMI webpage</a> shows live values and charts (drawn with Chart.js <a class="cite" href="references.html#ref8">[8]</a>) and has a
+        form to send r, K<sub>p</sub> and T<sub>i</sub>. The Arduino applies a command only if every value is inside
+        its limits:</p>
+      <ul>
+        <li>Setpoint r: 20&ndash;45 &deg;C</li>
+        <li>0 &lt; K<sub>p</sub> &lt; 5</li>
+        <li>T<sub>i</sub>: 1&ndash;300 s</li>
+      </ul>
+      <p>Each command is handled once, and commands written before start-up are ignored. The result (applied or rejected)
+        is reported back in field 8 and shown in the HMI.</p>
+    </section>
+
+    <nav class="pager" aria-label="Previous and next page">
+      <a href="introduction.html">&larr; Introduction</a>
+      <a href="results.html">Results &rarr;</a>
+    </nav>
+  </main>
+
+  <footer class="site-footer">
+    <div class="inner">
+      <span>Air Heater Control System &middot; [Your name] &middot; 2026</span>
+      <span><a href="hmi/index.html">Operator HMI</a> &middot; <a href="references.html">References</a></span>
+    </div>
+  </footer>
+</body>
+</html>

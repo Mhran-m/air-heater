@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Embedded PI temperature control of an air heater with an Arduino UNO R4 WiFi, ThingSpeak logging and a web HMI.">
+  <title>Home | Air Heater Control System</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="site-header">
+    <div class="inner">
+      <a class="brand" href="index.html">Air Heater <span>Control System</span></a>
+      <nav class="site-nav" aria-label="Main">
+        <ul>
+        <li><a href="index.html" aria-current="page">Home</a></li>
+        <li><a href="introduction.html">Introduction</a></li>
+        <li><a href="methods.html">Methods</a></li>
+        <li><a href="results.html">Results</a></li>
+        <li><a href="discussion.html">Discussion</a></li>
+        <li><a href="conclusion.html">Conclusion</a></li>
+        <li><a href="references.html">References</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="content">
+<section class="hero">
+      <div>
+        <p class="eyebrow">Technical documentation</p>
+        <h1>Embedded PI Control of an Air Heater</h1>
+        <p class="lead">A stand-alone temperature controller for a small air heater process. The controller runs on an
+          Arduino UNO R4 WiFi, logs process data to the cloud and can be operated from a web-based HMI.</p>
+      </div>
+      <figure>
+        <div class="video">
+          <!-- To show the overview video: upload it (for example as an unlisted YouTube video),
+               replace VIDEO_ID below with the ID from the link, then remove the placeholder div and the comment marks.
+          <iframe src="https://www.youtube-nocookie.com/embed/VIDEO_ID" title="Overview video of the Air Heater control system"
+                  allow="accelerometer; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+          -->
+          <div class="video-placeholder"><p>Overview video<br><small>The video will be embedded here.</small></p></div>
+        </div>
+        <figcaption><strong>Video 1.</strong> Overview of the system with a live demonstration (about 15 minutes).</figcaption>
+      </figure>
+    </section>
+
+    <section aria-labelledby="key">
+      <h2 id="key">Key figures</h2>
+      <div class="stats">
+        <div class="stat"><div class="value">0.1 s</div><div class="label">sampling time of the PI control loop</div></div>
+        <div class="stat"><div class="value">0&ndash;5 V</div><div class="label">analog output from PWM and RC filter</div></div>
+        <div class="stat"><div class="value">&le; 0.03 V</div><div class="label">largest output error</div></div>
+        <div class="stat"><div class="value">20 s</div><div class="label">upload interval to ThingSpeak (HTTPS)</div></div>
+      </div>
+    </section>
+
+    <section aria-labelledby="overview">
+      <h2 id="overview">System overview</h2>
+      <figure>
+        <img src="images/system-sketch.png" width="1344" height="814"
+             alt="System sketch: potentiometer, sensors and Serial Monitor feed the Arduino, which runs the filter, PI controller and safety cutoff, drives the heater through PWM and an RC filter, and sends data over WiFi to ThingSpeak.">
+        <figcaption><strong>Figure 1.</strong> System sketch. Control and safety run on the Arduino; the cloud is used only
+          for logging and for relaying checked operator commands.</figcaption>
+      </figure>
+    </section>
+
+    <section aria-labelledby="contents">
+      <h2 id="contents">Contents</h2>
+      <div class="cards">
+        <a class="card" href="introduction.html"><h3>Introduction</h3><p>Background, the air heater process and the requirements.</p></a>
+        <a class="card" href="methods.html"><h3>Methods</h3><p>Hardware, model, PI controller, software and IoT design.</p></a>
+        <a class="card" href="results.html"><h3>Results</h3><p>Output accuracy, closed-loop tests, battery and HMI tests.</p></a>
+        <a class="card" href="discussion.html"><h3>Discussion</h3><p>Cybersecurity, problems solved and limitations.</p></a>
+        <a class="card" href="conclusion.html"><h3>Conclusion</h3><p>Summary of the delivered system and next steps.</p></a>
+        <a class="card" href="hmi/index.html"><h3>Operator HMI</h3><p>Live values, charts and setpoint commands (ThingSpeak keys required).</p></a>
+      </div>
+    </section>
+
+    <nav class="pager" aria-label="Previous and next page">
+      <span></span>
+      <a href="introduction.html">Introduction &rarr;</a>
+    </nav>
+  </main>
+
+  <footer class="site-footer">
+    <div class="inner">
+      <span>Air Heater Control System &middot; [Your name] &middot; 2026</span>
+      <span><a href="hmi/index.html">Operator HMI</a> &middot; <a href="references.html">References</a></span>
+    </div>
+  </footer>
+</body>
+</html>

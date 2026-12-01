@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Cybersecurity assessment, problems found and solved, limitations and use of AI tools.">
+  <title>Discussion | Air Heater Control System</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="site-header">
+    <div class="inner">
+      <a class="brand" href="index.html">Air Heater <span>Control System</span></a>
+      <nav class="site-nav" aria-label="Main">
+        <ul>
+        <li><a href="index.html">Home</a></li>
+        <li><a href="introduction.html">Introduction</a></li>
+        <li><a href="methods.html">Methods</a></li>
+        <li><a href="results.html">Results</a></li>
+        <li><a href="discussion.html" aria-current="page">Discussion</a></li>
+        <li><a href="conclusion.html">Conclusion</a></li>
+        <li><a href="references.html">References</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="content">
+<header class="page-title">
+      <p class="eyebrow">Discussion</p>
+      <h1>Security, problems and limitations</h1>
+      <p class="lead">The main design principle: the cloud never controls the heater directly. The Arduino checks every
+        command and keeps control and safety running locally.</p>
+    </header>
+
+    <nav class="toc" aria-label="On this page">
+      <h2>On this page</h2>
+      <ol>
+        <li><a href="#security">Cybersecurity</a></li>
+        <li><a href="#problems">Problems found and solved</a></li>
+        <li><a href="#limitations">Limitations</a></li>
+        <li><a href="#ai">Use of AI tools</a></li>
+      </ol>
+    </nav>
+
+    <section>
+      <h2 id="security">Cybersecurity</h2>
+      <div class="table-wrap">
+        <table>
+          <caption>Table 9. Threats and measures.</caption>
+          <thead><tr><th scope="col">Threat</th><th scope="col">Measure</th></tr></thead>
+          <tbody>
+            <tr><td>Eavesdropping</td><td>HTTPS (TLS, port 443) to ThingSpeak and a WPA2-protected WiFi network</td></tr>
+            <tr><td>Leaked API key</td><td>Keys kept in a separate file that is not shared; each device holds only the keys it needs</td></tr>
+            <tr><td>Manipulated commands</td><td>Range checks on the Arduino; invalid commands are rejected and reported</td></tr>
+            <tr><td>Network or cloud outage</td><td>Control and safety keep running locally; WiFi reconnect at most once a minute</td></tr>
+            <tr><td>Sensor failure</td><td>Output set to 0 V below 0.8 V signal, above 49 &deg;C and at start-up</td></tr>
+            <tr><td>Physical access</td><td>Keys are stored in plain text in the firmware, so the board is kept in the lab</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p><strong>Key split:</strong> the Arduino writes data and only reads commands; the HMI only reads data and writes
+        commands. The HMI keys are typed in by the operator and stored only in that browser, not in the published files.</p>
+      <p><strong>Remaining risks:</strong></p>
+      <ul>
+        <li>The API key is sent in the URL; an HTTP header would be better.</li>
+        <li>The command key is stored in the browser of the operator.</li>
+        <li>Data is not buffered during a network outage.</li>
+      </ul>
+      <p>Relevant standards are IEC 62443 for industrial automation and control systems <a class="cite" href="references.html#ref6">[6]</a> and ETSI EN 303 645 for
+        consumer IoT devices <a class="cite" href="references.html#ref7">[7]</a>.</p>
+    </section>
+
+    <section>
+      <h2 id="problems">Problems found and solved</h2>
+      <div class="table-wrap">
+        <table>
+          <caption>Table 10. Problems found during development.</caption>
+          <thead><tr><th scope="col">Problem</th><th scope="col">Cause</th><th scope="col">Solution</th></tr></thead>
+          <tbody>
+            <tr><td>Uploads failed on battery</td><td>The ESP32-S3 handles both USB serial and WiFi; serial output that nobody read blocked it</td><td>Serial output off by default, plot at 2 Hz, status LED</td></tr>
+            <tr><td>Board could not find the WiFi hotspot</td><td>Hotspot on 5 GHz, and a mismatched network name</td><td>2.4 GHz compatibility mode on; name copied exactly</td></tr>
+            <tr><td>Control froze for 12 s</td><td>WiFi reconnect attempts blocked the loop</td><td>Reconnect at most once a minute</td></tr>
+            <tr><td>Wrong KY-013 readings</td><td>Wiring faults; NTC on the other side of the voltage divider</td><td>Wiring fixed, warm-up test, formula changed</td></tr>
+            <tr><td>Uploads failed on an unstable hotspot</td><td>DNS lookups and connections through the phone hotspot timed out</td><td>Stable network required; control continues locally during outages</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2 id="limitations">Limitations</h2>
+      <ul>
+        <li>The control results are from the simulator. The test on the real air heater is still to be done.</li>
+        <li>The RC output was measured without load. The heater input may load the filter and lower the voltage.</li>
+        <li>Setpoints below about 23 &deg;C cannot be reached, because the heater cannot cool below room temperature.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 id="ai">Use of AI tools</h2>
+      <p>AI tools were used to help write clean code, create outlines, organise the content, and structure the text of
+        the documentation. The hardware, wiring, tests and measurements were done by the author, and all code and results
+        were checked by the author.</p>
+    </section>
+
+    <nav class="pager" aria-label="Previous and next page">
+      <a href="results.html">&larr; Results</a>
+      <a href="conclusion.html">Conclusion &rarr;</a>
+    </nav>
+  </main>
+
+  <footer class="site-footer">
+    <div class="inner">
+      <span>Air Heater Control System &middot; [Your name] &middot; 2026</span>
+      <span><a href="hmi/index.html">Operator HMI</a> &middot; <a href="references.html">References</a></span>
+    </div>
+  </footer>
+</body>
+</html>

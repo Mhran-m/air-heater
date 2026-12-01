@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Background, the air heater process and the requirements for the embedded control system.">
+  <title>Introduction | Air Heater Control System</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="site-header">
+    <div class="inner">
+      <a class="brand" href="index.html">Air Heater <span>Control System</span></a>
+      <nav class="site-nav" aria-label="Main">
+        <ul>
+        <li><a href="index.html">Home</a></li>
+        <li><a href="introduction.html" aria-current="page">Introduction</a></li>
+        <li><a href="methods.html">Methods</a></li>
+        <li><a href="results.html">Results</a></li>
+        <li><a href="discussion.html">Discussion</a></li>
+        <li><a href="conclusion.html">Conclusion</a></li>
+        <li><a href="references.html">References</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="content">
+<header class="page-title">
+      <p class="eyebrow">Introduction</p>
+      <h1>Background and requirements</h1>
+      <p class="lead">The customer needs an embedded controller that keeps the outlet temperature of a small air heater
+        at a setpoint, runs without a PC and makes the process data available online.</p>
+    </header>
+
+    <nav class="toc" aria-label="On this page">
+      <h2>On this page</h2>
+      <ol>
+        <li><a href="#process">The air heater process</a></li>
+        <li><a href="#requirements">Requirements</a></li>
+        <li><a href="#scope">Scope and status</a></li>
+      </ol>
+    </nav>
+
+    <section>
+      <h2 id="process">The air heater process</h2>
+      <p>The air heater is a small process with a fan and a heating element. The heater is controlled with a
+        <strong>0&ndash;5 V</strong> input signal, and the outlet air temperature is measured and returned as a
+        <strong>1&ndash;5 V</strong> signal for <strong>20&ndash;50 &deg;C</strong> <a class="cite" href="references.html#ref1">[1]</a>. The process is slow: the
+        temperature responds with a time constant of about 22 seconds and a short time delay.</p>
+    </section>
+
+    <section>
+      <h2 id="requirements">Requirements</h2>
+      <p>The system was specified with the following requirements <a class="cite" href="references.html#ref2">[2]</a>:</p>
+      <ol>
+        <li>A discrete <strong>PI controller</strong> and a <strong>lowpass filter</strong>, implemented from scratch as a reusable Arduino library.</li>
+        <li>A <strong>simulator</strong> of the air heater, so the control loop can be tested before it is connected to the real process.</li>
+        <li>An analog <strong>0&ndash;5 V output</strong> to the heater.</li>
+        <li>A <strong>setpoint from hardware</strong> (potentiometer), <strong>status LEDs</strong>, and tuning of Kp and Ti from the Serial Monitor.</li>
+        <li><strong>Data logging</strong> to the IoT platform ThingSpeak <a class="cite" href="references.html#ref4">[4]</a>.</li>
+        <li><strong>Embedded operation</strong>: the controller runs on battery power without a PC.</li>
+        <li>An <strong>HMI</strong> for remote operation, and an assessment of <strong>cybersecurity</strong>.</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2 id="scope">Scope and status</h2>
+      <div class="table-wrap">
+        <table>
+          <caption>Table 1. Status of each requirement.</caption>
+          <thead><tr><th scope="col">Requirement</th><th scope="col">Status</th></tr></thead>
+          <tbody>
+            <tr><td>Own library: PI controller, filter, model</td><td class="ok">Done</td></tr>
+            <tr><td>Simulator test of the control loop</td><td class="ok">Done</td></tr>
+            <tr><td>Analog output 0&ndash;5 V (PWM and RC filter)</td><td class="ok">Measured</td></tr>
+            <tr><td>Potentiometer, LEDs, Serial Monitor</td><td class="ok">Done</td></tr>
+            <tr><td>ThingSpeak logging over HTTPS</td><td class="ok">Verified</td></tr>
+            <tr><td>Battery operation without PC</td><td class="ok">Done</td></tr>
+            <tr><td>HMI webpage</td><td class="ok">Tested</td></tr>
+            <tr><td>Test on the real air heater</td><td>Planned</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>The system overview is shown on the <a href="index.html#overview">home page</a>, and the design is described in
+        <a href="methods.html">Methods</a>.</p>
+    </section>
+
+    <nav class="pager" aria-label="Previous and next page">
+      <a href="index.html">&larr; Home</a>
+      <a href="methods.html">Methods &rarr;</a>
+    </nav>
+  </main>
+
+  <footer class="site-footer">
+    <div class="inner">
+      <span>Air Heater Control System &middot; [Your name] &middot; 2026</span>
+      <span><a href="hmi/index.html">Operator HMI</a> &middot; <a href="references.html">References</a></span>
+    </div>
+  </footer>
+</body>
+</html>

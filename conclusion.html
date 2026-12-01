@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Summary of the delivered air heater control system and the next steps.">
+  <title>Conclusion | Air Heater Control System</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="site-header">
+    <div class="inner">
+      <a class="brand" href="index.html">Air Heater <span>Control System</span></a>
+      <nav class="site-nav" aria-label="Main">
+        <ul>
+        <li><a href="index.html">Home</a></li>
+        <li><a href="introduction.html">Introduction</a></li>
+        <li><a href="methods.html">Methods</a></li>
+        <li><a href="results.html">Results</a></li>
+        <li><a href="discussion.html">Discussion</a></li>
+        <li><a href="conclusion.html" aria-current="page">Conclusion</a></li>
+        <li><a href="references.html">References</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="content">
+<header class="page-title">
+      <p class="eyebrow">Conclusion</p>
+      <h1>Summary and next steps</h1>
+    </header>
+
+    <section>
+      <h2 id="summary">Summary</h2>
+      <p>The embedded control system meets the requirements that can be tested without the real process:</p>
+      <ul>
+        <li>The PI controller, the lowpass filter and the simulator are implemented in an own Arduino library.</li>
+        <li>The temperature tracks the setpoint, and the control signal matches the model.</li>
+        <li>The 0&ndash;5 V output is within 0.03 V of the command.</li>
+        <li>Data is logged to ThingSpeak over HTTPS, also on battery power.</li>
+        <li>The HMI can change the setpoint and tuning, and every command is checked on the Arduino.</li>
+        <li>The safety cutoff works independently of the network.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 id="next">Next steps</h2>
+      <ol>
+        <li>Test on the real air heater with the same setpoint steps as in simulation.</li>
+        <li>Measure the RC output under load, and add an op-amp buffer if the voltage drops.</li>
+        <li>Retune K<sub>p</sub> and T<sub>i</sub> if needed, and compare with the simulator.</li>
+        <li>Complete the HMI tests: change of K<sub>p</sub> and T<sub>i</sub>, and rejection of r = 60 &deg;C.</li>
+      </ol>
+    </section>
+
+    <nav class="pager" aria-label="Previous and next page">
+      <a href="discussion.html">&larr; Discussion</a>
+      <a href="references.html">References &rarr;</a>
+    </nav>
+  </main>
+
+  <footer class="site-footer">
+    <div class="inner">
+      <span>Air Heater Control System &middot; [Your name] &middot; 2026</span>
+      <span><a href="hmi/index.html">Operator HMI</a> &middot; <a href="references.html">References</a></span>
+    </div>
+  </footer>
+</body>
+</html>

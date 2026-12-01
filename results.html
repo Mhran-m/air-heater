@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Measured analog output, closed-loop results on ThingSpeak, battery operation and HMI tests.">
+  <title>Results | Air Heater Control System</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="site-header">
+    <div class="inner">
+      <a class="brand" href="index.html">Air Heater <span>Control System</span></a>
+      <nav class="site-nav" aria-label="Main">
+        <ul>
+        <li><a href="index.html">Home</a></li>
+        <li><a href="introduction.html">Introduction</a></li>
+        <li><a href="methods.html">Methods</a></li>
+        <li><a href="results.html" aria-current="page">Results</a></li>
+        <li><a href="discussion.html">Discussion</a></li>
+        <li><a href="conclusion.html">Conclusion</a></li>
+        <li><a href="references.html">References</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="content">
+<header class="page-title">
+      <p class="eyebrow">Results</p>
+      <h1>Test results</h1>
+      <p class="lead">All tests were run with the simulator in place of the real heater, except the analog output test,
+        which was measured on the hardware.</p>
+    </header>
+
+    <nav class="toc" aria-label="On this page">
+      <h2>On this page</h2>
+      <ol>
+        <li><a href="#output">Analog output 0&ndash;5 V</a></li>
+        <li><a href="#closedloop">Closed-loop control on ThingSpeak</a></li>
+        <li><a href="#battery">Battery operation</a></li>
+        <li><a href="#hmi">HMI test</a></li>
+      </ol>
+    </nav>
+
+    <section>
+      <h2 id="output">Analog output 0&ndash;5 V</h2>
+      <p>The output after the RC filter was measured for five commanded values. The largest error is 0.031 V at 5 V,
+        the ripple is about 0.02 V, and the output settles in about 0.5 s (&tau; = 0.1 s), which is fast compared with
+        the 22 s time constant of the heater.</p>
+      <figure>
+        <svg class="chart" viewBox="0 0 480 350" role="img" aria-labelledby="chartTitle">
+          <title id="chartTitle">Measured output voltage against commanded voltage, 0 to 5 V</title>
+          <line class="axis" x1="60" y1="300" x2="460" y2="300"/><text x="50" y="304" text-anchor="end">0</text><text x="60" y="320" text-anchor="middle">0</text><line class="axis" x1="60" y1="248" x2="460" y2="248"/><text x="50" y="252" text-anchor="end">1</text><text x="140" y="320" text-anchor="middle">1</text><line class="axis" x1="60" y1="196" x2="460" y2="196"/><text x="50" y="200" text-anchor="end">2</text><text x="220" y="320" text-anchor="middle">2</text><line class="axis" x1="60" y1="144" x2="460" y2="144"/><text x="50" y="148" text-anchor="end">3</text><text x="300" y="320" text-anchor="middle">3</text><line class="axis" x1="60" y1="92" x2="460" y2="92"/><text x="50" y="96" text-anchor="end">4</text><text x="380" y="320" text-anchor="middle">4</text><line class="axis" x1="60" y1="40" x2="460" y2="40"/><text x="50" y="44" text-anchor="end">5</text><text x="460" y="320" text-anchor="middle">5</text>
+          <line class="ideal" x1="60" y1="300" x2="460" y2="40"/>
+          <polyline class="meas" points="60,300.0 140,248.4 260.0,169.8 380,92.7 460,41.6"/>
+          <circle class="pt" cx="60" cy="300.0" r="5"><title>0 V commanded, 0.000 V measured</title></circle><circle class="pt" cx="140" cy="248.4" r="5"><title>1 V commanded, 0.992 V measured</title></circle><circle class="pt" cx="260.0" cy="169.8" r="5"><title>2.5 V commanded, 2.503 V measured</title></circle><circle class="pt" cx="380" cy="92.7" r="5"><title>4 V commanded, 3.987 V measured</title></circle><circle class="pt" cx="460" cy="41.6" r="5"><title>5 V commanded, 4.969 V measured</title></circle>
+          <text x="260" y="344" text-anchor="middle">Commanded voltage [V]</text>
+          <text x="16" y="170" text-anchor="middle" transform="rotate(-90 16 170)">Measured voltage [V]</text>
+        </svg>
+        <figcaption><strong>Figure 4.</strong> Measured output (solid line, points) against the ideal output (dashed line).</figcaption>
+      </figure>
+      <div class="table-wrap">
+        <table>
+          <caption>Table 7. Measured output voltage.</caption>
+          <thead><tr><th scope="col" class="num">Commanded [V]</th><th scope="col" class="num">Measured [V]</th><th scope="col" class="num">Error [V]</th></tr></thead>
+          <tbody><tr><td class="num">0.0</td><td class="num">0.000</td><td class="num">+0.000</td></tr><tr><td class="num">1.0</td><td class="num">0.992</td><td class="num">-0.008</td></tr><tr><td class="num">2.5</td><td class="num">2.503</td><td class="num">+0.003</td></tr><tr><td class="num">4.0</td><td class="num">3.987</td><td class="num">-0.013</td></tr><tr><td class="num">5.0</td><td class="num">4.969</td><td class="num">-0.031</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2 id="closedloop">Closed-loop control on ThingSpeak</h2>
+      <figure>
+        <img src="images/thingspeak-charts.png" width="1798" height="796" loading="lazy"
+             alt="ThingSpeak charts of temperature, control signal, setpoint and the two room temperature sensors during setpoint steps.">
+        <figcaption><strong>Figure 5.</strong> ThingSpeak charts from a run in simulation mode, with the setpoint changed
+          with the potentiometer: 28 &rarr; 32 &rarr; 20 &rarr; 28 &deg;C.</figcaption>
+      </figure>
+      <ul>
+        <li>The temperature follows the setpoint after each step.</li>
+        <li>The control signal saturates at 0 V and 5 V on large steps, then settles near 2 V.</li>
+        <li>At r = 20 &deg;C the temperature stops at about 21.5 &deg;C: the heater cannot cool below room temperature.</li>
+        <li>The DHT11 and KY-013 sensors show the room temperature about 1 &deg;C apart, within the &plusmn;2 &deg;C accuracy of the DHT11.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 id="battery">Battery operation</h2>
+      <p>The board was powered from a USB power bank without a PC. The built-in LED flashes for every upload accepted by
+        ThingSpeak.</p>
+      <div class="table-wrap">
+        <table>
+          <caption>Table 8. Uploads on battery power.</caption>
+          <thead><tr><th scope="col">Test</th><th scope="col">Result</th></tr></thead>
+          <tbody>
+            <tr><td>Before the fix</td><td>4 of 5 uploads rejected</td></tr>
+            <tr><td>After the fix (serial output off by default)</td><td class="ok">7 of 7 uploads accepted</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>The cause and the fix are described in <a href="discussion.html#problems">Discussion</a>.</p>
+    </section>
+
+    <section>
+      <h2 id="hmi">HMI test</h2>
+      <p>A setpoint of 30 &deg;C was sent from the <a href="hmi/index.html">HMI webpage</a>. The Arduino applied the
+        command and the HMI showed &ldquo;Applied by the Arduino&rdquo;.</p>
+      <div class="stats">
+        <div class="stat"><div class="value">30.02 &deg;C</div><div class="label">temperature after r = 30 &deg;C</div></div>
+        <div class="stat"><div class="value">2.42 V</div><div class="label">control signal; the model predicts 2.43 V</div></div>
+        <div class="stat"><div class="value">18 / 0</div><div class="label">uploads accepted / failed during the test</div></div>
+      </div>
+    </section>
+
+    <nav class="pager" aria-label="Previous and next page">
+      <a href="methods.html">&larr; Methods</a>
+      <a href="discussion.html">Discussion &rarr;</a>
+    </nav>
+  </main>
+
+  <footer class="site-footer">
+    <div class="inner">
+      <span>Air Heater Control System &middot; [Your name] &middot; 2026</span>
+      <span><a href="hmi/index.html">Operator HMI</a> &middot; <a href="references.html">References</a></span>
+    </div>
+  </footer>
+</body>
+</html>
