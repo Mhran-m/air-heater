@@ -1,92 +1,312 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Embedded PI temperature control of an air heater with an Arduino UNO R4 WiFi, ThingSpeak logging and a web HMI.">
-  <title>Home | Air Heater Control System</title>
-  <link rel="stylesheet" href="css/style.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Air Heater HMI</title>
+<!-- HMI for the embedded Air Heater control system (Arduino UNO R4 WiFi).
+     Reads process data from the ThingSpeak data channel and writes setpoint/Kp/Ti to the command channel.
+     API keys are typed in Settings and stored only in this browser (localStorage), never in this file. -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --text: #1d232b; --muted: #5f6b7a; --line: #dde2e8;
+    --accent: #1f6fd1; --good: #1e8a4c; --warn: #b7791f; --bad: #c53030; --input: #ffffff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12161b; --card: #1b2128; --text: #e6eaef; --muted: #9aa6b4; --line: #2c343e;
+      --accent: #5b9cf0; --good: #48bb78; --warn: #ecc94b; --bad: #fc8181; --input: #12161b;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 16px; }
+  header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 16px; }
+  h1 { font-size: 22px; margin: 0; }
+  h2 { font-size: 16px; margin: 0 0 12px; }
+  .pill { padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; border: 1px solid var(--line); }
+  .pill.ok { color: var(--good); border-color: var(--good); }
+  .pill.warn { color: var(--warn); border-color: var(--warn); }
+  .pill.bad { color: var(--bad); border-color: var(--bad); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; }
+  .tile { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+  .tile .label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+  .tile .value { font-size: 24px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .tile .unit { color: var(--muted); font-size: 13px; margin-left: 2px; }
+  .tile.main { border-color: var(--accent); }
+  .grid2 { display: grid; grid-template-columns: 1fr; gap: 16px; }
+  @media (min-width: 860px) { .grid2 { grid-template-columns: 2fr 1fr; } }
+  .chartbox { position: relative; height: 260px; }
+  .chartbox.small { height: 160px; margin-top: 8px; }
+  form .row { display: grid; grid-template-columns: 1fr; gap: 4px; margin-bottom: 12px; }
+  label { font-weight: 600; font-size: 14px; }
+  .hint { color: var(--muted); font-size: 12.5px; }
+  input { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
+          background: var(--input); color: var(--text); font: inherit; }
+  input:user-invalid { border-color: var(--bad); }
+  button { padding: 9px 14px; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent);
+           color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+  button.secondary { background: transparent; color: var(--accent); }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  .buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+  #cmdStatus, #settingsStatus { margin-top: 10px; font-size: 14px; min-height: 1.4em; }
+  .ok { color: var(--good); } .warn { color: var(--warn); } .bad { color: var(--bad); }
+  details summary { cursor: pointer; font-weight: 600; }
+  details[open] summary { margin-bottom: 12px; }
+  .note { color: var(--muted); font-size: 13px; }
+  footer { color: var(--muted); font-size: 12.5px; margin-top: 8px; }
+</style>
 </head>
 <body>
-  <a class="skip" href="#content">Skip to content</a>
-  <header class="site-header">
-    <div class="inner">
-      <a class="brand" href="index.html">Air Heater <span>Control System</span></a>
-      <nav class="site-nav" aria-label="Main">
-        <ul>
-        <li><a href="index.html" aria-current="page">Home</a></li>
-        <li><a href="introduction.html">Introduction</a></li>
-        <li><a href="methods.html">Methods</a></li>
-        <li><a href="results.html">Results</a></li>
-        <li><a href="discussion.html">Discussion</a></li>
-        <li><a href="conclusion.html">Conclusion</a></li>
-        <li><a href="references.html">References</a></li>
-        </ul>
-      </nav>
-    </div>
+<main>
+  <header>
+    <h1>Air Heater HMI</h1>
+    <span id="conn" class="pill">Not configured</span>
   </header>
 
-  <main id="content">
-<section class="hero">
-      <div>
-        <p class="eyebrow">Technical documentation</p>
-        <h1>Embedded PI Control of an Air Heater</h1>
-        <p class="lead">A stand-alone temperature controller for a small air heater process. The controller runs on an
-          Arduino UNO R4 WiFi, logs process data to the cloud and can be operated from a web-based HMI.</p>
-      </div>
-      <figure>
-        <div class="video">
-          <iframe src="https://www.youtube-nocookie.com/embed/1j6QrfZ_5B8" title="Overview video of the Air Heater control system"
-                  allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe>
+  <section class="tiles" aria-label="Current values">
+    <div class="tile main"><div class="label">Temperature</div><div class="value"><span id="vT">–</span><span class="unit">°C</span></div></div>
+    <div class="tile"><div class="label">Setpoint r</div><div class="value"><span id="vR">–</span><span class="unit">°C</span></div></div>
+    <div class="tile"><div class="label">Control signal u</div><div class="value"><span id="vU">–</span><span class="unit">V</span></div></div>
+    <div class="tile"><div class="label">Kp</div><div class="value"><span id="vKp">–</span><span class="unit">V/°C</span></div></div>
+    <div class="tile"><div class="label">Ti</div><div class="value"><span id="vTi">–</span><span class="unit">s</span></div></div>
+    <div class="tile"><div class="label">DHT11</div><div class="value"><span id="vDht">–</span><span class="unit">°C</span></div></div>
+    <div class="tile"><div class="label">KY-013</div><div class="value"><span id="vNtc">–</span><span class="unit">°C</span></div></div>
+    <div class="tile"><div class="label">Last data</div><div class="value"><span id="vAge">–</span></div></div>
+  </section>
+
+  <div class="grid2" style="margin-top:16px">
+    <section class="card">
+      <h2>Temperature and setpoint (last 30 min)</h2>
+      <div class="chartbox"><canvas id="chartT" aria-label="Temperature and setpoint chart" role="img"></canvas></div>
+      <div class="chartbox small" style="height:190px"><canvas id="chartU" aria-label="Control signal chart" role="img"></canvas></div>
+    </section>
+
+    <section class="card">
+      <h2>Send new values</h2>
+      <form id="cmdForm" novalidate>
+        <div class="row">
+          <label for="inR">Setpoint r [°C]</label>
+          <input id="inR" type="number" min="20" max="45" step="0.5" required>
+          <span class="hint">20–45 °C</span>
         </div>
-        <figcaption><strong>Video 1.</strong> Overview of the system with a live demonstration. <a href="https://youtu.be/1j6QrfZ_5B8">Open the video on YouTube</a>.</figcaption>
-      </figure>
+        <div class="row">
+          <label for="inKp">Kp [V/°C]</label>
+          <input id="inKp" type="number" min="0.01" max="4.99" step="0.01" required>
+          <span class="hint">0 &lt; Kp &lt; 5 V/°C</span>
+        </div>
+        <div class="row">
+          <label for="inTi">Ti [s]</label>
+          <input id="inTi" type="number" min="1" max="300" step="1" required>
+          <span class="hint">1–300 s</span>
+        </div>
+        <div class="buttons">
+          <button id="btnSend" type="submit">Send to Arduino</button>
+          <button id="btnFill" type="button" class="secondary">Use current values</button>
+        </div>
+        <div id="cmdStatus" role="status"></div>
+      </form>
+      <p class="note">The Arduino reads new values every 20 s and checks the limits again before using them.
+        The potentiometer and the Serial Monitor keep working; the last change wins.</p>
     </section>
+  </div>
 
-    <section aria-labelledby="key">
-      <h2 id="key">Key figures</h2>
-      <div class="stats">
-        <div class="stat"><div class="value">0.1 s</div><div class="label">sampling time of the PI control loop</div></div>
-        <div class="stat"><div class="value">0&ndash;5 V</div><div class="label">analog output from PWM and RC filter</div></div>
-        <div class="stat"><div class="value">&le; 0.03 V</div><div class="label">largest output error</div></div>
-        <div class="stat"><div class="value">20 s</div><div class="label">upload interval to ThingSpeak (HTTPS)</div></div>
-      </div>
-    </section>
+  <section class="card">
+    <details id="settings">
+      <summary>Settings (ThingSpeak channels and keys)</summary>
+      <form id="setForm">
+        <div class="row">
+          <label for="sDataId">Data channel ID</label>
+          <input id="sDataId" inputmode="numeric" pattern="[0-9]+" autocomplete="off" required>
+        </div>
+        <div class="row">
+          <label for="sDataKey">Data channel Read API Key</label>
+          <input id="sDataKey" type="password" autocomplete="off" required>
+          <span class="hint">Read key of the private data channel (for the charts)</span>
+        </div>
+        <div class="row">
+          <label for="sCmdId">Command channel ID</label>
+          <input id="sCmdId" inputmode="numeric" pattern="[0-9]+" autocomplete="off">
+          <span class="hint">Shown for reference; sending only needs the Write key</span>
+        </div>
+        <div class="row">
+          <label for="sCmdKey">Command channel Write API Key</label>
+          <input id="sCmdKey" type="password" autocomplete="off" required>
+        </div>
+        <div class="buttons">
+          <button type="submit">Save</button>
+          <button id="btnClear" type="button" class="secondary">Remove keys from this browser</button>
+        </div>
+        <div id="settingsStatus" role="status"></div>
+      </form>
+      <p class="note">Keys are stored only in this browser (localStorage), not in this file. Use “Remove keys” on shared computers.</p>
+    </details>
+  </section>
 
-    <section aria-labelledby="overview">
-      <h2 id="overview">System overview</h2>
-      <figure>
-        <img src="images/system-simple.svg" width="1000" height="470"
-             alt="Simple system sketch: the operator gives a setpoint in degrees Celsius to the embedded PI controller, which sends a 0 to 5 V control signal to the air heater; the measured temperature is fed back. The controller sends data to the cloud, which the HMI webpage reads and writes.">
-        <figcaption><strong>Figure 1.</strong> Simple system sketch. The controller keeps the air heater temperature at the
-          setpoint; the cloud is used only for logging and for relaying checked operator commands. A
-          <a href="methods.html#sketch">detailed sketch</a> is shown in Methods.</figcaption>
-      </figure>
-    </section>
+  <footer>Air Heater Control System – operator HMI. Data: ThingSpeak data channel, refreshed every 15 s. Commands: ThingSpeak command channel (fields r, Kp, Ti).</footer>
+</main>
 
-    <section aria-labelledby="contents">
-      <h2 id="contents">Contents</h2>
-      <div class="cards">
-        <a class="card" href="introduction.html"><h3>Introduction</h3><p>Background, the air heater process and the requirements.</p></a>
-        <a class="card" href="methods.html"><h3>Methods</h3><p>Hardware, model, PI controller, software and IoT design.</p></a>
-        <a class="card" href="results.html"><h3>Results</h3><p>Output accuracy, closed-loop tests, battery and HMI tests.</p></a>
-        <a class="card" href="discussion.html"><h3>Discussion</h3><p>Cybersecurity, problems solved and limitations.</p></a>
-        <a class="card" href="conclusion.html"><h3>Conclusion</h3><p>Summary of the delivered system and next steps.</p></a>
-        <a class="card" href="hmi/index.html"><h3>Operator HMI</h3><p>Live values, charts and setpoint commands (ThingSpeak keys required).</p></a>
-      </div>
-    </section>
+<script>
+(() => {
+  'use strict';
+  const API = 'https://api.thingspeak.com';
+  const LIMITS = { r: [20, 45], kp: [0, 5], ti: [1, 300] };   // same limits as on the Arduino
+  const REFRESH_MS = 15000;
+  const SEND_LOCK_MS = 16000;                                 // free ThingSpeak: 1 update per 15 s
+  const STORE = 'airHeaterHmiSettings';
+  const $ = id => document.getElementById(id);
 
-    <nav class="pager" aria-label="Previous and next page">
-      <span></span>
-      <a href="introduction.html">Introduction &rarr;</a>
-    </nav>
-  </main>
+  // ---------- Settings (browser storage only) ----------
+  let cfg = { dataId: '', dataKey: '', cmdId: '', cmdKey: '' };
+  try { cfg = Object.assign(cfg, JSON.parse(localStorage.getItem(STORE) || '{}')); } catch (e) { /* storage blocked */ }
+  $('sDataId').value = cfg.dataId; $('sDataKey').value = cfg.dataKey;
+  $('sCmdId').value = cfg.cmdId;   $('sCmdKey').value = cfg.cmdKey;
+  if (!cfg.dataId || !cfg.dataKey || !cfg.cmdKey) $('settings').open = true;
 
-  <footer class="site-footer">
-    <div class="inner">
-      <span>Air Heater Control System &middot; Mhran Mrad &middot; 2026</span>
-      <span><a href="hmi/index.html">Operator HMI</a> &middot; <a href="references.html">References</a></span>
-    </div>
-  </footer>
+  $('setForm').addEventListener('submit', ev => {
+    ev.preventDefault();
+    cfg = { dataId: $('sDataId').value.trim(), dataKey: $('sDataKey').value.trim(),
+            cmdId: $('sCmdId').value.trim(), cmdKey: $('sCmdKey').value.trim() };
+    if (!/^\d+$/.test(cfg.dataId) || !cfg.dataKey || !cfg.cmdKey) {
+      setMsg('settingsStatus', 'Fill in the data channel ID, its Read key and the command Write key.', 'bad');
+      return;
+    }
+    try { localStorage.setItem(STORE, JSON.stringify(cfg)); setMsg('settingsStatus', 'Saved in this browser.', 'ok'); }
+    catch (e) { setMsg('settingsStatus', 'Could not save (browser storage blocked). Settings last until the page is closed.', 'warn'); }
+    refresh();
+  });
+  $('btnClear').addEventListener('click', () => {
+    try { localStorage.removeItem(STORE); } catch (e) { /* ignore */ }
+    cfg = { dataId: '', dataKey: '', cmdId: '', cmdKey: '' };
+    ['sDataId', 'sDataKey', 'sCmdId', 'sCmdKey'].forEach(id => $(id).value = '');
+    setMsg('settingsStatus', 'Keys removed from this browser.', 'ok');
+    setConn('Not configured', '');
+  });
+
+  // ---------- Helpers ----------
+  function setMsg(id, text, cls) { const el = $(id); el.textContent = text; el.className = cls || ''; }
+  function setConn(text, cls) { const el = $('conn'); el.textContent = text; el.className = 'pill ' + (cls || ''); }
+  const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);
+  const fmt = (v, d) => Number.isFinite(v) ? v.toFixed(d) : '–';
+  const hhmm = t => t.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  function lastNum(feeds, key) {
+    for (let i = feeds.length - 1; i >= 0; i--) { const v = num(feeds[i][key]); if (Number.isFinite(v)) return v; }
+    return NaN;
+  }
+
+  // ---------- Charts ----------
+  const css = getComputedStyle(document.documentElement);
+  const cText = css.getPropertyValue('--muted').trim(), cGrid = css.getPropertyValue('--line').trim();
+  const cAccent = css.getPropertyValue('--accent').trim();
+  Chart.defaults.color = cText; Chart.defaults.borderColor = cGrid;
+  // A fresh options object per chart (Chart.js modifies the object it is given)
+  const makeOptions = (y, yTitle) => ({ responsive: true, maintainAspectRatio: false, animation: false,
+                              interaction: { mode: 'index', intersect: false },
+                              scales: { x: { ticks: { maxTicksLimit: 8 }, title: { display: true, text: 'Time [hh:mm]' } },
+                                        y: Object.assign({ title: { display: true, text: yTitle } }, y) },
+                              elements: { point: { radius: 0 } } });
+  const chartT = new Chart($('chartT'), { type: 'line', data: { labels: [], datasets: [
+      { label: 'Temperature [°C]', data: [], borderColor: cAccent, borderWidth: 2, tension: 0.2 },
+      { label: 'Setpoint r [°C]', data: [], borderColor: cText, borderWidth: 1.5, borderDash: [6, 4], stepped: true } ] },
+    options: makeOptions({ suggestedMin: 20, suggestedMax: 35 }, 'Temperature [°C]') });
+  const chartU = new Chart($('chartU'), { type: 'line', data: { labels: [], datasets: [
+      { label: 'u [V]', data: [], borderColor: cText, borderWidth: 1.5, stepped: true } ] },
+    options: makeOptions({ min: 0, max: 5, ticks: { stepSize: 1 } }, 'Control signal u [V]') });
+
+  // ---------- Data refresh ----------
+  let latest = null;            // latest values for "Use current values"
+  let pending = null;           // { entry, sentAt } command waiting for acknowledgement
+
+  async function refresh() {
+    if (!cfg.dataId || !cfg.dataKey) { setConn('Not configured', ''); return; }
+    try {
+      const url = `${API}/channels/${encodeURIComponent(cfg.dataId)}/feeds.json?results=90&api_key=${encodeURIComponent(cfg.dataKey)}`;
+      const res = await fetch(url, { cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      const feeds = Array.isArray(data.feeds) ? data.feeds : [];
+      if (feeds.length === 0) { setConn('No data yet', 'warn'); return; }
+
+      const times = feeds.map(f => new Date(f.created_at));
+      chartT.data.labels = times.map(hhmm); chartU.data.labels = chartT.data.labels;
+      chartT.data.datasets[0].data = feeds.map(f => num(f.field1));
+      chartT.data.datasets[1].data = feeds.map(f => num(f.field3));
+      chartU.data.datasets[0].data = feeds.map(f => num(f.field2));
+      chartT.update(); chartU.update();
+
+      latest = { T: lastNum(feeds, 'field1'), u: lastNum(feeds, 'field2'), r: lastNum(feeds, 'field3'),
+                 dht: lastNum(feeds, 'field4'), ntc: lastNum(feeds, 'field5'),
+                 kp: lastNum(feeds, 'field6'), ti: lastNum(feeds, 'field7'), ack: lastNum(feeds, 'field8'),
+                 time: times[times.length - 1] };
+      $('vT').textContent = fmt(latest.T, 1);   $('vR').textContent = fmt(latest.r, 1);
+      $('vU').textContent = fmt(latest.u, 2);   $('vKp').textContent = fmt(latest.kp, 2);
+      $('vTi').textContent = fmt(latest.ti, 0); $('vDht').textContent = fmt(latest.dht, 1);
+      $('vNtc').textContent = fmt(latest.ntc, 1);
+
+      const age = (Date.now() - latest.time.getTime()) / 1000;
+      $('vAge').textContent = age < 60 ? Math.round(age) + ' s' : Math.round(age / 60) + ' min';
+      if (age < 60) setConn('Online', 'ok');
+      else if (age < 180) setConn('Delayed', 'warn');
+      else setConn('Offline – no data for ' + Math.round(age / 60) + ' min', 'bad');
+
+      if (!$('inR').value && Number.isFinite(latest.r)) fillCurrent();
+      checkAck();
+    } catch (e) {
+      setConn('Cannot read data (check channel ID, Read key, internet)', 'bad');
+    }
+  }
+
+  // ---------- Commands ----------
+  function fillCurrent() {
+    if (!latest) return;
+    if (Number.isFinite(latest.r)) $('inR').value = latest.r.toFixed(1);
+    if (Number.isFinite(latest.kp)) $('inKp').value = latest.kp.toFixed(2);
+    if (Number.isFinite(latest.ti)) $('inTi').value = latest.ti.toFixed(0);
+  }
+  $('btnFill').addEventListener('click', fillCurrent);
+
+  function checkAck() {
+    if (!pending || !latest || !Number.isFinite(latest.ack)) return;
+    if (latest.ack === pending.entry) {
+      setMsg('cmdStatus', `Applied by the Arduino (command #${pending.entry}).`, 'ok'); pending = null;
+    } else if (latest.ack === -pending.entry) {
+      setMsg('cmdStatus', `Rejected by the Arduino: a value was outside its limits (command #${pending.entry}).`, 'bad'); pending = null;
+    } else if (Date.now() - pending.sentAt > 90000) {
+      setMsg('cmdStatus', `Sent (#${pending.entry}), but no confirmation after 90 s. Is the board online?`, 'warn');
+    }
+  }
+
+  $('cmdForm').addEventListener('submit', async ev => {
+    ev.preventDefault();
+    if (!cfg.cmdKey) { setMsg('cmdStatus', 'Add the command channel Write key in Settings first.', 'bad'); $('settings').open = true; return; }
+    const r = num($('inR').value), kp = num($('inKp').value), ti = num($('inTi').value);
+    const errors = [];
+    if (!(r >= LIMITS.r[0] && r <= LIMITS.r[1])) errors.push('r must be 20–45 °C');
+    if (!(kp > LIMITS.kp[0] && kp < LIMITS.kp[1])) errors.push('Kp must be between 0 and 5 V/°C');
+    if (!(ti >= LIMITS.ti[0] && ti <= LIMITS.ti[1])) errors.push('Ti must be 1–300 s');
+    if (errors.length) { setMsg('cmdStatus', 'Not sent: ' + errors.join('; ') + '.', 'bad'); return; }
+
+    const btn = $('btnSend'); btn.disabled = true;
+    try {
+      const body = new URLSearchParams({ api_key: cfg.cmdKey, field1: String(r), field2: String(kp), field3: String(ti) });
+      const res = await fetch(`${API}/update`, { method: 'POST', body });
+      const text = (await res.text()).trim();
+      const entry = parseInt(text, 10);
+      if (!res.ok || !(entry > 0)) throw new Error(text === '0' ? 'rejected by ThingSpeak (wrong key, or less than 15 s since the last send)' : 'HTTP ' + res.status);
+      pending = { entry, sentAt: Date.now() };
+      setMsg('cmdStatus', `Sent (command #${entry}). Waiting for the Arduino to confirm, usually 20–40 s…`, 'warn');
+    } catch (e) {
+      setMsg('cmdStatus', 'Not sent: ' + e.message + '.', 'bad');
+    }
+    setTimeout(() => { btn.disabled = false; }, SEND_LOCK_MS);
+  });
+
+  refresh();
+  setInterval(refresh, REFRESH_MS);
+})();
+</script>
 </body>
 </html>
